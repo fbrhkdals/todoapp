@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>할 일 목록</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: #f3f0fa; color: #2d2440;
+      display: flex; justify-content: center; padding: 48px 16px;
+    }
+    .card {
+      width: 100%; max-width: 520px; background: #fff;
+      border-radius: 16px; box-shadow: 0 8px 24px rgba(80, 50, 140, .12);
+      padding: 28px;
+    }
+    h1 { margin: 0 0 4px; font-size: 24px; color: #5b3cc4; }
+    .summary { margin: 0 0 20px; font-size: 14px; color: #7a7090; }
+    form { display: flex; gap: 8px; margin-bottom: 16px; }
+    input[type="text"] {
+      flex: 1; padding: 12px 14px; font-size: 15px;
+      border: 1px solid #d6cdee; border-radius: 10px; outline: none;
+    }
+    input[type="text"]:focus { border-color: #5b3cc4; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; font-size: 15px;
+    }
+    .add-btn { padding: 0 18px; background: #5b3cc4; color: #fff; }
+    .add-btn:hover { background: #4a2fa8; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 4px; border-bottom: 1px solid #eee8f8;
+    }
+    li input[type="checkbox"] { width: 18px; height: 18px; accent-color: #5b3cc4; cursor: pointer; }
+    li .text { flex: 1; font-size: 15px; word-break: break-all; }
+    li.done .text { text-decoration: line-through; color: #aaa0bf; }
+    .del-btn { background: none; color: #c0b6d8; font-size: 18px; padding: 4px 8px; }
+    .del-btn:hover { color: #d9534f; }
+    .empty { text-align: center; color: #aaa0bf; padding: 24px 0; font-size: 14px; }
+    .footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .clear-btn { background: none; color: #7a7090; font-size: 13px; padding: 6px 8px; }
+    .clear-btn:hover { color: #5b3cc4; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>할 일 목록</h1>
+    <p class="summary" id="summary"></p>
+
+    <form id="todo-form">
+      <input type="text" id="todo-input" placeholder="할 일을 입력하고 Enter" maxlength="200" autocomplete="off" required>
+      <button type="submit" class="add-btn">추가</button>
+    </form>
+
+    <ul id="todo-list"></ul>
+    <p class="empty" id="empty">아직 할 일이 없어요. 위에 입력해 보세요!</p>
+
+    <div class="footer">
+      <button type="button" class="clear-btn" id="clear-done">완료한 항목 모두 지우기</button>
+    </div>
+  </main>
+
+  <script>
+    // 데이터는 이 브라우저의 localStorage에만 저장됩니다 (서버에 저장하지 않음).
+    const STORAGE_KEY = "todoapp.todos";
+
+    const form = document.getElementById("todo-form");
+    const input = document.getElementById("todo-input");
+    const list = document.getElementById("todo-list");
+    const empty = document.getElementById("empty");
+    const summary = document.getElementById("summary");
+    const clearDone = document.getElementById("clear-done");
+
+    function load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    let todos = load();
+
+    function render() {
+      list.innerHTML = "";
+      for (const todo of todos) {
+        const li = document.createElement("li");
+        if (todo.done) li.classList.add("done");
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = todo.done;
+        check.title = "완료 표시";
+        check.addEventListener("change", () => {
+          todo.done = check.checked;
+          save(); render();
+        });
+
+        const text = document.createElement("span");
+        text.className = "text";
+        text.textContent = todo.text; // textContent라 HTML이 섞여 들어와도 안전
+
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.textContent = "✕";
+        del.title = "삭제";
+        del.addEventListener("click", () => {
+          todos = todos.filter(t => t.id !== todo.id);
+          save(); render();
+        });
+
+        li.append(check, text, del);
+        list.appendChild(li);
+      }
+
+      const doneCount = todos.filter(t => t.done).length;
+      empty.style.display = todos.length ? "none" : "block";
+      clearDone.style.display = doneCount ? "inline-block" : "none";
+      summary.textContent = todos.length
+        ? `전체 ${todos.length}개 · 완료 ${doneCount}개 · 남은 일 ${todos.length - doneCount}개`
+        : "이 브라우저에 저장됩니다.";
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      todos.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, done: false });
+      save(); render();
+      input.value = "";
+      input.focus();
+    });
+
+    clearDone.addEventListener("click", () => {
+      todos = todos.filter(t => !t.done);
+      save(); render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
